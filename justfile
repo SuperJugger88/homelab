@@ -16,8 +16,11 @@ update:
 
 # Pin the checked-out commits in homelab (jj does not write submodule pointers, so git commits them)
 pin:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if git diff --quiet HEAD -- {{ repos }}; then echo "pins are up to date"; exit 0; fi
     git commit -m "chore: pin repositories" -- {{ repos }}
-    jj bookmark set main -r @-
+    if [ -d .jj ]; then jj bookmark set main -r @-; fi
 
 # Install every repository's team toolchain
 tools:
