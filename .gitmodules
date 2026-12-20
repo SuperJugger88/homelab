@@ -1,0 +1,16 @@
+[submodule "ci-flow"]
+	path = ci-flow
+	url = ../ci-flow.git
+	branch = main
+[submodule "gitops"]
+	path = gitops
+	url = ../gitops.git
+	branch = main
+[submodule "iac"]
+	path = iac
+	url = ../iac.git
+	branch = main
+[submodule "provision"]
+	path = provision
+	url = ../provision.git
+	branch = main
