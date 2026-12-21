@@ -30,5 +30,5 @@ git clone --recurse-submodules https://github.com/superjugger88/homelab.git
 cd homelab && mise install   # just
 just tools                    # each repository's mise toolchain
 just update                   # every repository to the latest main
-just pin                      # record those commits here
+just pin                      # record those commits here (pull request, merged by gh)
 ```
