@@ -6,7 +6,7 @@ that tracks its `main` branch.
 | Repository | Segment | Core Stack |
 | --- | --- | --- |
 | [`iac`](https://github.com/superjugger88/iac) | Foundation & stateful APIs | Pulumi (Go): Talos Linux bootstrap, OpenBao auth/PKI/KV, Zitadel OIDC/SAML clients, GitHub CI vars |
-| [`gitops`](https://github.com/superjugger88/gitops) | Cluster state | Argo CD `ApplicationSet`s (platform `RollingSync` + Kargo-promoted apps) + AppProjects, tuppr upgrades, Cilium Gateway API (no `ingress-nginx`) + Tetragon, ExternalDNS, Cert/Trust-Manager, OpenEBS LocalPV, CloudNativePG, RustFS S3 (Crossplane buckets) + Velero + CNPG Barman + OpenBao snapshots, Kyverno (PSA, resources, Cosign), OpenBao + ESO, Zitadel, Artifact Keeper, ARC runners + Dagger Engine, Renovate, Argo Rollouts, Kargo, Crossplane, Backstage, VictoriaMetrics/Logs/Traces + OTel + Vector + Robusta |
+| [`gitops`](https://github.com/superjugger88/gitops) | Cluster state | Argo CD `ApplicationSet`s (platform `RollingSync` + Kargo-promoted apps) + AppProjects, tuppr upgrades, Cilium Gateway API (no `ingress-nginx`) + Tetragon, ExternalDNS, Cert/Trust-Manager, OpenEBS LocalPV, CloudNativePG, RustFS S3 (Crossplane buckets) + Velero + CNPG Barman + OpenBao snapshots, Kyverno (PSA, resources), OpenBao + ESO, Zitadel, Artifact Keeper, ARC runners + Dagger Engine, Renovate, Argo Rollouts, Kargo, Crossplane, Backstage, VictoriaMetrics/Logs/Traces + OTel + Vector + Robusta |
 | [`ci-flow`](https://github.com/superjugger88/ci-flow) | CI | Dagger 1.0 preset (`_base`), Dang module (`ci-flow`), reusable GitHub/GitLab adapters |
 | [`provision`](https://github.com/superjugger88/provision) | Off-cluster hosts | Salt states (Knot DNS for ExternalDNS) and Flox environments per host role (`ops`, `salt`) |
 
