@@ -14,13 +14,19 @@ init:
 update:
     git submodule update --init --remote
 
-# Pin the checked-out commits in homelab (jj does not write submodule pointers, so git commits them)
+# Pin the checked-out commits in homelab through a merged pull request (main accepts no direct pushes;
+# jj does not write submodule pointers, so git commits them)
 pin:
     #!/usr/bin/env bash
     set -euo pipefail
     if git diff --quiet HEAD -- {{ repos }}; then echo "pins are up to date"; exit 0; fi
-    git commit -m "chore: pin repositories" -- {{ repos }}
-    if [ -d .jj ]; then jj bookmark set main -r @-; fi
+    branch="pin/$(date -u +%Y%m%d-%H%M%S)"
+    git switch -q -c "$branch"
+    git commit -q -m "chore: pin repositories" -- {{ repos }}
+    git push -q -u origin "$branch"
+    gh pr create --fill --base main --head "$branch"
+    gh pr merge "$branch" --merge --delete-branch
+    if [ -d .jj ]; then jj git fetch; fi
 
 # Install every repository's team toolchain
 tools:
