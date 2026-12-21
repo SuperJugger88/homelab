@@ -1,2 +1,39 @@
-[tools]
-just = "1.59.0"
+[vars]
+repos = "ci-flow gitops iac provision"
+
+[tasks.init]
+description = "Clone every repository at the commit homelab pins"
+quiet = true
+run = "git submodule update --init"
+
+[tasks.update]
+description = "Move every repository to the latest commit of its main branch"
+quiet = true
+run = "git submodule update --init --remote"
+
+# main accepts no direct pushes; jj does not write submodule pointers, so git commits them
+[tasks.pin]
+description = "Pin the checked-out commits in homelab through a merged pull request"
+quiet = true
+shell = "bash -c"
+run = '''
+set -euo pipefail
+if git diff --quiet HEAD -- {{vars.repos}}; then echo "pins are up to date"; exit 0; fi
+branch="pin/$(date -u +%Y%m%d-%H%M%S)"
+git switch -q -c "$branch"
+git commit -q -m "chore: pin repositories" -- {{vars.repos}}
+git push -q -u origin "$branch"
+gh pr create --fill --base main --head "$branch"
+gh pr merge "$branch" --squash --delete-branch
+if [ -d .jj ]; then jj git fetch; fi
+'''
+
+[tasks.tools]
+description = "Install every repository's team toolchain"
+quiet = true
+run = 'for r in {{vars.repos}}; do (cd "$r" && mise install); done'
+
+[tasks.status]
+description = "Pinned commit, branch and state of every repository"
+quiet = true
+run = "git submodule status"
