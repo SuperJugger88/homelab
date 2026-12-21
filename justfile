@@ -25,7 +25,7 @@ pin:
     git commit -q -m "chore: pin repositories" -- {{ repos }}
     git push -q -u origin "$branch"
     gh pr create --fill --base main --head "$branch"
-    gh pr merge "$branch" --merge --delete-branch
+    gh pr merge "$branch" --squash --delete-branch
     if [ -d .jj ]; then jj git fetch; fi
 
 # Install every repository's team toolchain
