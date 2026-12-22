@@ -7,7 +7,7 @@ that tracks its `main` branch.
 | --- | --- | --- |
 | [`iac`](https://github.com/superjugger88/iac) | Foundation & stateful APIs | Pulumi (Go): Talos Linux bootstrap, OpenBao auth/PKI/KV, Zitadel OIDC/SAML clients, Artifact Keeper, GitLab group/runner/CI vars (stacks `cluster` + `platform`) |
 | [`gitops`](https://github.com/superjugger88/gitops) | Cluster state | Argo CD `ApplicationSet`s (platform `RollingSync` + Kargo-promoted apps) + AppProjects, tuppr upgrades, Cilium Gateway API (no `ingress-nginx`) + Tetragon, ExternalDNS, Cert/Trust-Manager, OpenEBS LocalPV, CloudNativePG, RustFS S3 (Crossplane buckets) + Velero + CNPG Barman + OpenBao snapshots, Kyverno (PSA, resources, offline Cosign), OpenBao + ESO, Zitadel, Artifact Keeper, GitLab Runner + Dagger Engine, Renovate, Argo Rollouts, KEDA, Kargo, Crossplane, Backstage, VictoriaMetrics/Logs/Traces + OTel + Vector + Robusta |
-| [`ci-flow`](https://github.com/superjugger88/ci-flow) | CI | Dagger 1.0 preset (`_base`), Dang module (`ci-flow`), GitLab CI component (internal CI) and GitHub reusable workflow (hosted runners) |
+| [`ci-flow`](https://github.com/superjugger88/ci-flow) | CI | Dagger 1.0 preset (`_base`), Go module (`ci-flow`), GitLab CI component (internal CI) and GitHub reusable workflow (hosted runners) |
 | [`provision`](https://github.com/superjugger88/provision) | Off-cluster hosts | Salt states (seal OpenBao, Pulumi state store, Knot DNS, GitLab CE) and Flox environments per host role |
 
 ## Bootstrap Order
@@ -22,9 +22,13 @@ that tracks its `main` branch.
    apps; then stack `cluster` again with `platformStack` set: internal CA on Talos, Cosign public key, Artifact Keeper
    mirrors for charts.
 4. `provision` — Salt + Flox on the remaining off-cluster hosts: Knot DNS (ExternalDNS writes to it) and GitLab CE.
-5. `iac` stack `platform` with `enableGitLab` — GitLab group, the in-cluster runner's token, CI/CD variables and the
-   OpenBao signing role; homelab repositories themselves keep running CI on GitHub-hosted runners.
+5. `iac` stack `platform` with `enableGitLab` — GitLab group, the in-cluster runner's token, CI/CD variables, the
+   OpenBao signing role and one GitLab project per repository: gitops `git-mirror` copies GitHub into them, their
+   pipelines (ci-flow component, `pulumi preview` and daily drift in `iac`) report back as GitHub commit statuses.
 6. Day 2 — bump Talos/Kubernetes in `gitops/upgrades/` (Renovate does it) and tuppr rolls the nodes.
+
+Disaster recovery follows the same order from the two hosts that outlive the cluster (seal OpenBao, Pulumi state
+store), restoring OpenBao, databases and volumes from RustFS once gitops has synced. `mise run bootstrap` walks it step by step.
 
 ## Use
 
@@ -34,4 +38,5 @@ cd homelab && mise trust
 mise run tools                # each repository's mise toolchain
 mise run update               # every repository to the latest main
 mise run pin                  # record those commits here (pull request, merged by gh)
+mise run bootstrap [step]     # bootstrap / disaster-recovery runbook, resumable
 ```
