@@ -33,6 +33,68 @@ description = "Install every repository's team toolchain"
 quiet = true
 run = 'for r in {{vars.repos}}; do (cd "$r" && mise install); done'
 
+# Bootstrap and disaster recovery are one order (README): a rebuild starts from the seal host and the state store.
+[tasks.bootstrap]
+description = "Walk the bootstrap / disaster-recovery order step by step; `mise run bootstrap 3` resumes at step 3"
+quiet = true
+shell = "bash -c"
+usage = 'arg "[from]" help="Step to start at" default="0"'
+run = '''
+set -euo pipefail
+from=${usage_from:-0}
+n=0
+# step <title> <command|-> <manual instructions>: runs the command after confirmation, or waits for the manual part.
+step() {
+  local title=$1 cmd=$2 manual=$3
+  if [ "$n" -lt "$from" ]; then n=$((n + 1)); return; fi
+  printf '\n== %s. %s ==\n%s\n' "$n" "$title" "$manual"
+  if [ "$cmd" = - ]; then
+    read -rp "Done? [Enter] " _
+  else
+    printf '$ %s\n' "$cmd"
+    read -rp "Run it? [y/N] " a
+    if [ "$a" = y ]; then bash -euo pipefail -c "$cmd"; else echo "skipped; resume with: mise run bootstrap $n"; exit 1; fi
+  fi
+  n=$((n + 1))
+}
+
+step "Seal host and state store" - \
+"provision roles 'seal' and 'state' (provision README: Seal, State). Once: 'bao operator init' on the seal
+(Shamir keys offline) and 'aws s3 mb s3://pulumi-state'. Recovery: unseal the seal ('bao operator unseal') and
+restore the state host's /var/lib/rustfs/data from its off-host backup; both outlive the cluster."
+
+step "Pulumi login" \
+'pulumi login "$PULUMI_BACKEND_URL" && pulumi whoami -v' \
+"Needs PULUMI_BACKEND_URL, AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_CA_BUNDLE of the state host, and
+VAULT_ADDR/VAULT_TOKEN/VAULT_CACERT of the seal (iac README: State). First bootstrap: also the stack init there."
+
+step "iac stack cluster" \
+'cd iac/stacks/cluster && pulumi up --stack homelab' \
+"Talos, Cilium, seal transit key, Argo CD and the root Application; Argo CD then syncs gitops."
+
+step "gitops platform waves" - \
+"Wait for OpenBao: 'kubectl -n argocd get applications'. First bootstrap: 'bao operator init' the cluster
+OpenBao once and seed KV ci/renovate and observability/slack (iac README: Configuration). Recovery: OpenBao
+restores from its Raft snapshot in RustFS, databases from CNPG Barman, volumes with 'velero restore create'."
+
+step "iac stack platform" \
+'cd iac/stacks/platform && pulumi up --stack homelab' \
+"OpenBao auth/PKI/KV, generated secrets, Zitadel clients (enableArtifactKeeper / enableObjectStorage once they run)."
+
+step "iac stack cluster with platform outputs" \
+'cd iac/stacks/cluster && pulumi config set --stack homelab platformStack organization/homelab-platform/homelab && pulumi up --stack homelab' \
+"Internal CA on Talos, Cosign public key, Artifact Keeper mirrors."
+
+step "Off-cluster hosts" - \
+"provision: Salt highstate of the DNS (Knot) and GitLab CE hosts (provision README: GitLab, DNS)."
+
+step "iac stack platform with GitLab" \
+'cd iac/stacks/platform && pulumi config set --stack homelab enableGitLab true && pulumi up --stack homelab' \
+"GitLab group, runner, CI variables, mirrored projects and their pipelines; gitops git-mirror fills them."
+
+echo "homelab is up; day 2 is Renovate and tuppr."
+'''
+
 [tasks.status]
 description = "Pinned commit, branch and state of every repository"
 quiet = true
