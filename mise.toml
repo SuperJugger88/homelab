@@ -33,6 +33,11 @@ description = "Install every repository's team toolchain"
 quiet = true
 run = 'for r in {{vars.repos}}; do (cd "$r" && mise install); done'
 
+[tasks.check]
+description = "Run every repository's local checks"
+quiet = true
+run = 'for r in {{vars.repos}}; do echo "== $r"; (cd "$r" && mise run check) || exit 1; done'
+
 # Bootstrap and disaster recovery are one order (README): a rebuild starts from the seal host and the state store.
 [tasks.bootstrap]
 description = "Walk the bootstrap / disaster-recovery order step by step; `mise run bootstrap 3` resumes at step 3"
