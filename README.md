@@ -36,6 +36,7 @@ store), restoring OpenBao, databases and volumes from RustFS once gitops has syn
 git clone --recurse-submodules https://github.com/superjugger88/homelab.git
 cd homelab && mise trust
 mise run tools                # each repository's mise toolchain
+mise run check                # every repository's local checks (seconds; CI runs the Dagger gate)
 mise run update               # every repository to the latest main
 mise run pin                  # record those commits here (pull request, merged by gh)
 mise run bootstrap [step]     # bootstrap / disaster-recovery runbook, resumable
